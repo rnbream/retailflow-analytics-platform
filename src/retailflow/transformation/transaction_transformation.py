@@ -1,5 +1,5 @@
 import pandas as pd
-from src.retailflow.validation.data_validation import (validate_transactions)
+from retailflow.validation.data_validation import (validate_transactions)
 
 
 def transform_transactions(

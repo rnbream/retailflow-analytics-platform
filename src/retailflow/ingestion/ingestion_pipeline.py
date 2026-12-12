@@ -3,9 +3,9 @@ from pathlib import Path
 
 import pandas as pd
 
-from src.retailflow.logging_config import configure_logging
-from src.retailflow.ingestion.csv_ingestion import load_csv
-from src.retailflow.ingestion.ingestion_metadata import (IngestionMetadata, create_ingestion_metadata, save_metadata)
+from retailflow.logging_config import configure_logging
+from retailflow.ingestion.csv_ingestion import load_csv
+from retailflow.ingestion.ingestion_metadata import (IngestionMetadata, create_ingestion_metadata, save_metadata)
 
 logger = logging.getLogger(__name__)
 
