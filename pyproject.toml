@@ -1,0 +1,32 @@
+[build-system]
+requires = ["setuptools>=75"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "retailflow-analytics-platform"
+version = "0.1.0"
+description = "An end-to-end retail analytics and data engineering platform."
+requires-python = ">=3.13"
+dependencies = [
+    "numpy",
+    "pandas",
+    "plotly",
+    "streamlit",
+]
+
+[project.optional-dependencies]
+database = [
+    "sqlalchemy",
+    "psycopg[binary]",
+]
+dev = [
+    "pytest",
+    "jupyter",
+]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+python_files = ["test_*.py"]
