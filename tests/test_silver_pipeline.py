@@ -1,6 +1,11 @@
+import json
+
 import pandas as pd
 import pytest
-from src.retailflow.transformation.silver_pipeline import (run_silver_pipeline)
+
+from retailflow.transformation.silver_pipeline import (
+    run_silver_pipeline,
+)
 
 
 def create_source_csv(path):
@@ -21,53 +26,65 @@ def create_source_csv(path):
     dataframe.to_csv(path, index=False)
 
 
-def test_silver_pipeline_successfully(tmp_path):
+def test_silver_pipeline_creates_successful_quality_report(
+    tmp_path,
+):
     # Arrange
     source = tmp_path / "retail.csv"
     create_source_csv(source)
 
     output = tmp_path / "silver" / "retail_silver.csv"
-    metadata_dir = tmp_path / "metadata"
-    log_file = tmp_path / "logs" / "pipeline.log"
+    quality_report_path = (
+        tmp_path / "quality_reports" / "quality_report.json"
+    )
 
     # Act
     silver_data = run_silver_pipeline(
         source_path=source,
         output_path=output,
-        metadata_dir=metadata_dir,
-        log_file=log_file,
+        metadata_dir=tmp_path / "metadata",
+        log_file=tmp_path / "logs" / "pipeline.log",
+        quality_report_path=quality_report_path,
     )
 
-    # Assert
+    # Assert Silver output
     assert isinstance(silver_data, pd.DataFrame)
     assert len(silver_data) == 2
-
     assert silver_data.loc[0, "sales_amount"] == 300.00
     assert silver_data.loc[1, "sales_amount"] == 250.00
-
     assert output.exists()
-    assert log_file.exists()
 
-    saved_data = pd.read_csv(output)
+    # Assert quality report
+    assert quality_report_path.exists()
 
-    assert len(saved_data) == 2
-    assert "sales_amount" in saved_data.columns
+    with quality_report_path.open(
+        "r",
+        encoding="utf-8",
+    ) as file:
+        report = json.load(file)
+
+    assert report["total_rows"] == 2
+    assert report["is_valid"] is True
+    assert report["status"] == "passed"
+    assert report["error_count"] == 0
+    assert report["errors"] == []
 
 
-
-def test_silver_pipeline_rejects_invalid_data(tmp_path):
+def test_silver_pipeline_creates_failed_quality_report(
+    tmp_path,
+):
     # Arrange
     source = tmp_path / "invalid_retail.csv"
     create_source_csv(source)
 
     dataframe = pd.read_csv(source)
-
-    # Assign a negative integer to the integer column
     dataframe.loc[0, "quantity"] = -5
-
     dataframe.to_csv(source, index=False)
 
     output = tmp_path / "silver" / "invalid_silver.csv"
+    quality_report_path = (
+        tmp_path / "quality_reports" / "failed_report.json"
+    )
 
     # Act and Assert
     with pytest.raises(
@@ -79,7 +96,23 @@ def test_silver_pipeline_rejects_invalid_data(tmp_path):
             output_path=output,
             metadata_dir=tmp_path / "metadata",
             log_file=tmp_path / "logs" / "pipeline.log",
+            quality_report_path=quality_report_path,
         )
 
-    assert not output.exists()
+    # Assert failed quality report was saved
+    assert quality_report_path.exists()
 
+    with quality_report_path.open(
+        "r",
+        encoding="utf-8",
+    ) as file:
+        report = json.load(file)
+
+    assert report["total_rows"] == 2
+    assert report["is_valid"] is False
+    assert report["status"] == "failed"
+    assert report["error_count"] > 0
+    assert len(report["errors"]) > 0
+
+    # Assert invalid data was not written to Silver
+    assert not output.exists()

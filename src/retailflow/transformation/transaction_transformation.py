@@ -1,39 +1,25 @@
 import pandas as pd
 from retailflow.validation.data_validation import (validate_transactions)
-
+from retailflow.validation.data_validation import (ValidationResult, validate_transactions)
 
 def transform_transactions(
     dataframe: pd.DataFrame,
+    validation_result: ValidationResult | None = None
 ) -> pd.DataFrame:
-    """
-    Clean and standardize retail transaction records.
-
-    Returns:
-        A transformed copy of the original DataFrame.
-
-    Raises:
-        ValueError: If the input data fails validation.
-    """
-
-    # 1. Create a copy to protect the original data
     transformed = dataframe.copy()
 
-    # 2. Remove leading and trailing whitespace
     text_columns = transformed.select_dtypes(
         include=["object", "string"]
     ).columns
 
     for column in text_columns:
-        transformed[column] = (
-            transformed[column].str.strip()
-        )
+        transformed[column] = transformed[column].str.strip()
 
-    # 3. Validate the cleaned data
-    validation_result = validate_transactions(transformed)
+    if validation_result is None:
+        validation_result = validate_transactions(transformed)
 
     if not validation_result.is_valid:
         error_details = "; ".join(validation_result.errors)
-
         raise ValueError(
             f"Transaction validation failed: {error_details}"
         )
